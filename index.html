@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a1a2e">
+  <title>Kokteilių stotelė — Kainos skaičiuoklė</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css?v=4">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <h1 class="app-title">
+        <img id="appLogo" src="logos/logo.png" alt="Kokteilių stotelė" class="app-logo"
+             onload="this.nextElementSibling.style.display='none';this.parentElement.querySelector('.app-title-text').style.display='none'"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='inline'">
+        <span class="app-logo-fallback" style="display:none">🍸</span>
+        <span class="app-title-text">Kokteilių stotelė</span>
+      </h1>
+      <nav class="nav">
+        <button class="nav-btn active" data-view="new">Naujas</button>
+        <button class="nav-btn" data-view="list">Užsakymai</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- NAUJAS UŽSAKYMAS -->
+    <section id="view-new" class="view active">
+      <form id="order-form" class="form">
+
+        <!-- Nuotraukos nuskaitymas -->
+        <div class="card upload-card">
+          <h2>📸 Įkelk kliento žinutės nuotrauką</h2>
+          <p class="hint">Apso automatiškai užpildys laukus (vardą, datą, adresą, žmones, laiką).</p>
+          <input type="file" id="imageUpload" accept="image/*" class="hidden">
+          <label for="imageUpload" class="upload-btn">
+            <span>📎 Pasirinkti nuotrauką</span>
+          </label>
+          <div id="uploadPreview" class="upload-preview hidden">
+            <img id="previewImg" alt="Įkelta nuotrauka">
+            <div id="ocrStatus" class="ocr-status"></div>
+          </div>
+        </div>
+
+        <!-- Kliento tipas -->
+        <div class="card">
+          <h2>1. Kliento tipas</h2>
+          <div class="radio-group">
+            <label class="radio">
+              <input type="radio" name="clientType" value="fizinis" checked>
+              <span>Fizinis asmuo</span>
+            </label>
+            <label class="radio">
+              <input type="radio" name="clientType" value="juridinis">
+              <span>Juridinis asmuo</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label for="clientName">
+              <span id="clientNameLabel">Vardas</span>
+            </label>
+            <input type="text" id="clientName" required>
+          </div>
+
+          <div id="juridinisFields" class="hidden">
+            <div class="field">
+              <label for="companyCode">Įmonės kodas</label>
+              <input type="text" id="companyCode">
+            </div>
+            <div class="field">
+              <label for="vatCode">PVM kodas</label>
+              <input type="text" id="vatCode">
+            </div>
+            <div class="field">
+              <label for="companyAddress">Juridinis adresas</label>
+              <input type="text" id="companyAddress">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="phone">Telefonas <span class="optional">(neprivaloma)</span></label>
+            <input type="tel" id="phone">
+          </div>
+
+          <div class="field">
+            <label for="email">El. paštas <span class="optional">(neprivaloma)</span></label>
+            <input type="email" id="email">
+          </div>
+        </div>
+
+        <!-- Renginio info -->
+        <div class="card">
+          <h2>2. Renginio informacija</h2>
+
+          <div class="field">
+            <label for="year">Metai <span class="optional">(kainoraštis)</span></label>
+            <select id="year">
+              <option value="2026">2026 m.</option>
+              <option value="2027">2027 m. (nauja kaina)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="eventDate">Data</label>
+            <input type="date" id="eventDate" required>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="timeFrom">Nuo</label>
+              <input type="time" id="timeFrom" required>
+            </div>
+            <div class="field">
+              <label for="timeTo">Iki <span class="optional">(jei nenurodyta — iki 00:30)</span></label>
+              <input type="time" id="timeTo">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="address">Vietos adresas</label>
+            <div class="address-row">
+              <input type="text" id="address" placeholder="Pvz., Vilniaus raj., Rudamina" required>
+              <button type="button" id="btnCalcDistance" class="btn-secondary">📍 Atstumas</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="distanceKm">Atstumas (km, į abi puses)</label>
+              <input type="number" id="distanceKm" min="0" step="1">
+            </div>
+            <div class="field">
+              <label for="travelHours">Kelionės val. (į abi puses)</label>
+              <input type="number" id="travelHours" min="0" step="0.5">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="guests">Žmonių skaičius</label>
+            <input type="number" id="guests" min="1" max="1000" required>
+          </div>
+        </div>
+
+        <!-- Paslauga -->
+        <div class="card">
+          <h2>3. Paslauga</h2>
+
+          <div class="field">
+            <label for="cocktails">Kokteilių skaičius <span class="optional">(auto: žmonės × 4)</span></label>
+            <input type="number" id="cocktails" min="0">
+          </div>
+
+          <div class="checkbox-group">
+            <label class="checkbox">
+              <input type="checkbox" id="addPiramide">
+              <span>🥂 Šampano piramidė (+190€)</span>
+            </label>
+          </div>
+
+          <!-- FIZINIS kokteilio kainos ("Moka už kokteilį" variantui) -->
+          <div id="cocktailPrices">
+            <p class="hint" id="cocktailPricesHint">Įvesk kokteilių kainas — naudosis pasiūlymo "Moka už kokteilį" variantui (jei nereikia, palik tuščia).</p>
+            <div class="row">
+              <div class="field">
+                <label for="alcPrice">Alk. kokteilio kaina (€)</label>
+                <input type="number" id="alcPrice" min="0" step="0.5">
+              </div>
+              <div class="field">
+                <label for="nonAlcPrice">Nealk. kokteilio kaina (€)</label>
+                <input type="number" id="nonAlcPrice" min="0" step="0.5">
+              </div>
+            </div>
+          </div>
+
+          <!-- JURIDINIS kokteilio kainos — visos be PVM (PVM pridedamas pabaigoje) -->
+          <div id="juridinisPrices" class="hidden">
+            <p class="hint">Kokteilių kainos — be PVM (PVM 21% pridedamas pabaigoje).</p>
+
+            <p class="price-subhead">1 variantas — pagal numatomą kiekį (alk. = nealk.)</p>
+            <div class="field">
+              <label for="jurPrice1">Kokteilio kaina (€/vnt, be PVM)</label>
+              <input type="number" id="jurPrice1" min="0" step="0.5">
+            </div>
+
+            <p class="price-subhead">2 variantas — už suvartotus kokteilius (rekomenduojama)</p>
+            <div class="row">
+              <div class="field">
+                <label for="jurAlc2">Alk. kaina (€/vnt)</label>
+                <input type="number" id="jurAlc2" min="0" step="0.5">
+              </div>
+              <div class="field">
+                <label for="jurNonAlc2">Nealk. kaina (€/vnt)</label>
+                <input type="number" id="jurNonAlc2" min="0" step="0.5">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Veiksmai -->
+        <div class="actions">
+          <button type="button" id="btnCalc" class="btn-primary">Skaičiuoti kainą</button>
+        </div>
+      </form>
+
+      <!-- Rezultatas -->
+      <section id="result" class="result hidden">
+        <div class="card result-card">
+          <h2>💰 Paskaičiuota kaina</h2>
+          <div id="resultDetails"></div>
+
+          <div class="actions">
+            <button type="button" id="btnShowPreview" class="btn-primary">👁️ Žiūrėti pasiūlymą</button>
+          </div>
+        </div>
+
+        <!-- Pasiūlymo peržiūra (matomas paveikslėlis) -->
+        <div id="proposalPreviewCard" class="card hidden">
+          <h2>📄 Pasiūlymo peržiūra</h2>
+          <p class="hint">Tai tikslus pasiūlymas — lygiai taip atrodys atsisiųstas paveikslėlis / PDF.</p>
+          <div id="proposalPreview" class="proposal-preview"></div>
+          <div class="actions">
+            <button type="button" id="btnDownloadImg" class="btn-primary">📷 Atsisiųsti paveikslėlį</button>
+            <button type="button" id="btnDownloadPdf" class="btn-secondary">📄 Atsisiųsti PDF</button>
+          </div>
+          <div class="actions" style="margin-top:8px;">
+            <button type="button" id="btnSave" class="btn-secondary">💾 Išsaugoti užsakymą</button>
+            <button type="button" id="btnNewOrder" class="btn-secondary">🆕 Naujas užsakymas</button>
+          </div>
+          <div class="actions" style="margin-top:8px;">
+            <button type="button" id="btnOpenCanva" class="btn-secondary" style="flex:1;">🎨 Atidaryti Canvoje (papildomai)</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- UŽSAKYMŲ SĄRAŠAS -->
+    <section id="view-list" class="view">
+      <div class="card">
+        <h2>Visi užsakymai</h2>
+        <div id="ordersList" class="orders-list">
+          <p class="empty">Užsakymų dar nėra.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pasiūlymo render konteineris (perkeliamas į matomą zoną kai reikia) -->
+  <div id="pdfContainer"></div>
+
+  <script src="https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="js/app.js?v=34"></script>
+</body>
+</html>
